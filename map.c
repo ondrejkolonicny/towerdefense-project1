@@ -3,7 +3,7 @@
 #include "definitions.h"
 #include <string.h>
 
-// copies a map to map and then sets some default values for certain tiles
+// copies init_map to map and then sets some default values for tiles
 void init_map(Tile map[ROWS][COLS])
 {
     Tile init_map[ROWS][COLS] =
@@ -39,6 +39,8 @@ void init_map(Tile map[ROWS][COLS])
     map[ROWS - 1][COLS - 1].is_buildable = false; // towerRect
     map[ROWS - 1][COLS - 2].is_buildable = false;
     map[ROWS - 1][COLS - 3].is_buildable = false;
+
+    map[0][COLS - 1].is_buildable = false; // waveBtn
 }
 
 // goes through types of tiles and adds seperate colours and fills them
@@ -67,9 +69,15 @@ void draw_map(SDL_Renderer *renderer, Tile map[ROWS][COLS])
                 fill_tile(renderer, i, j, TILE_SIZE);
             }
 
-            if (i == ROWS - 1 && (j == COLS - 1 || j == COLS - 2 || j == COLS - 3))
+            if (i == ROWS - 1 && (j == COLS - 1 || j == COLS - 2 || j == COLS - 3)) // towerRect
             {
                 SDL_SetRenderDrawColor(renderer, 50, 50, 50, 255);
+                fill_tile(renderer, i, j, TILE_SIZE);
+            }
+
+            if (i == 0 && j == COLS - 1) // waveBtn
+            {
+                SDL_SetRenderDrawColor(renderer, 200, 50, 50, 255);
                 fill_tile(renderer, i, j, TILE_SIZE);
             }
         }

@@ -12,6 +12,7 @@
 #define COLS 20
 #define TILE_SIZE 40
 #define AMOUNT_OF_TOWER_TYPES 3
+#define MAX_ENEMIES 100
 
 typedef enum
 {
@@ -43,7 +44,7 @@ typedef struct
     bool is_placing_tower;
     TowerType type;
 
-} TowerButtonRect;
+} TowerBtnRect;
 
 typedef struct
 {
@@ -56,5 +57,34 @@ typedef struct
     TowerType type;
 
 } Tower;
+
+typedef enum
+{
+    TYPE_SPEED,
+    TYPE_HEALTH
+
+} EnemyType;
+
+typedef struct
+{
+    SDL_Rect tile;
+    bool is_wave_active;
+
+} WaveBtn;
+
+typedef struct
+{
+    double x;
+    double y;
+    double speed;
+    int health;
+    EnemyType enemy;
+
+} Enemy;
+
+typedef struct
+{
+
+} Wave;
 
 #endif

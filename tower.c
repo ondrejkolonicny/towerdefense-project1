@@ -19,7 +19,7 @@ void add_tower_to_towers(SDL_Point mouse_tile, Tower towers[ROWS * COLS], int to
 }
 
 // adds towerType to the button
-void add_type_to_btn(SDL_Point mouse_tile, TowerButtonRect *tower_button)
+void add_type_to_btn(SDL_Point mouse_tile, TowerBtnRect *tower_button)
 {
     if (mouse_tile.x == COLS - 1)
         tower_button->type = TYPE_NORMAL;
@@ -32,7 +32,7 @@ void add_type_to_btn(SDL_Point mouse_tile, TowerButtonRect *tower_button)
 }
 
 // adds values to current tower from the button
-void add_values_to_tower(Tower towers[ROWS * COLS], TowerButtonRect tower_button, int tower_count)
+void add_values_to_tower(Tower towers[ROWS * COLS], TowerBtnRect tower_button, int tower_count)
 {
     if (tower_button.type == TYPE_NORMAL)
     {
