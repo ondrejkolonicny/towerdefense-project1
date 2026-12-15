@@ -13,15 +13,17 @@ int main()
 {
     SDL_Init(SDL_INIT_VIDEO);
 
+    int window_width = 800;
+    int window_height = 600;
     SDL_Window *window = SDL_CreateWindow(
         "main window", // title
         100,
         100,
-        WINDOW_WIDTH,
-        WINDOW_HEIGHT,
-        SDL_WINDOW_SHOWN // idk asi ze se otever to okno
-    );
+        window_width,
+        window_height,
+        SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE
 
+    );
     SDL_Renderer *renderer = SDL_CreateRenderer(
         window,
         -1,
@@ -29,21 +31,20 @@ int main()
 
     ); // accelrated pozuiva gpu vsync at to jede na 60fps
 
+    float tile_size_width = 40;
+    float tile_size_height = 40;
+
     TowerBtnRect tower_button = {
-        .rect = {(COLS - AMOUNT_OF_TOWER_TYPES) * TILE_SIZE, (ROWS - 1) * TILE_SIZE, AMOUNT_OF_TOWER_TYPES * TILE_SIZE, TILE_SIZE},
+        .rect = {(COLS - AMOUNT_OF_TOWER_TYPES) * tile_size_width, (ROWS - 1) * tile_size_height, AMOUNT_OF_TOWER_TYPES * tile_size_width, tile_size_height},
         .is_placing_tower = false,
     };
-
     WaveBtn wave_button = {
-        .tile = {(COLS - 1) * TILE_SIZE, 0, TILE_SIZE, TILE_SIZE},
+        .tile = {(COLS - 1) * tile_size_width, 0, tile_size_width, tile_size_height},
         .is_wave_active = false,
     };
 
     Tile map[ROWS][COLS] = {0};
     init_map(map);
-
-    SDL_Event event = {};
-    int running = 1;
 
     Tower towers[ROWS * COLS] = {0};
     int tower_count = 0;
@@ -56,15 +57,18 @@ int main()
     Uint64 last = SDL_GetPerformanceCounter();
     Uint64 now;
 
+    SDL_Event event = {};
+    int running = 1;
     while (running == 1)
     {
         while (SDL_PollEvent(&event))
         {
 
             if (event.type == SDL_QUIT)
+            {
                 running = 0;
-
-            else if (event.button.type == SDL_MOUSEBUTTONUP)
+            }
+            else if (event.type == SDL_MOUSEBUTTONUP)
             {
                 SDL_Point mouse_coords = {
                     .x = event.button.x,
@@ -72,8 +76,8 @@ int main()
                 };
 
                 SDL_Point mouse_tile = {
-                    .x = mouse_coords.x / TILE_SIZE, // columns
-                    .y = mouse_coords.y / TILE_SIZE, // rows
+                    .x = (int)mouse_coords.x / tile_size_width,  // columns
+                    .y = (int)mouse_coords.y / tile_size_height, // rows
                 };
 
                 if (SDL_PointInRect(&mouse_coords, &tower_button.rect))
@@ -117,6 +121,28 @@ int main()
 
                 printf("\n");
             }
+            else if (event.type == SDL_WINDOWEVENT)
+            {
+                if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
+                {
+                    SDL_GetWindowSize(window, &window_width, &window_height);
+
+                    tile_size_width = (float)window_width / COLS;
+                    tile_size_height = (float)window_height / ROWS;
+
+                    tower_button.rect.x = (COLS - AMOUNT_OF_TOWER_TYPES) * tile_size_width;
+                    tower_button.rect.y = (ROWS - 1) * tile_size_height;
+                    tower_button.rect.w = AMOUNT_OF_TOWER_TYPES * tile_size_width;
+                    tower_button.rect.h = tile_size_height;
+
+                    wave_button.tile.x = (COLS - 1) * tile_size_width;
+                    wave_button.tile.w = tile_size_width;
+                    wave_button.tile.h = tile_size_height;
+
+                    printf("width: %d\n", window_width);
+                    printf("height: %d\n", window_height);
+                }
+            }
         }
 
         // delta time -- pouziti: pohyb enemy, shooting of tower
@@ -132,7 +158,7 @@ int main()
         // printf("enemy x: %f\n", enemies[0].x);
         // printf("enemy count: %d\n", enemy_count);
 
-        draw_map(renderer, map);
+        draw_map(renderer, map, tile_size_width, tile_size_height, window_width, window_height);
 
         // double buffering
         SDL_RenderPresent(renderer);
