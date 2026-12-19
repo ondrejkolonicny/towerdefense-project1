@@ -12,4 +12,10 @@
 #define AMOUNT_OF_TOWER_TYPES 3
 #define MAX_ENEMIES 100
 
+typedef struct
+{
+    float x;
+    float y;
+} Point;
+
 #endif
