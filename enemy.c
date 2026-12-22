@@ -19,101 +19,141 @@ static const Point path_anchors[] =
 
 static const int ANCHOR_COUNT = sizeof(path_anchors) / sizeof(path_anchors[0]);
 
+static const WaveDef WAVE_DEF[] = {
+    {.count = {{ENEMY_BASIC, 5}}, .delay = 0.5f},
+    {.count = {{ENEMY_BASIC, 7}, {ENEMY_HEALTH, 3}}, .delay = 0.4f},
+    {.count = {{ENEMY_HEALTH, 2}, {ENEMY_BASIC, 5}, {ENEMY_SPEED, 2}, {ENEMY_BASIC, 4}}, .delay = 0.6f}};
+
+const EnemyStats ENEMY_STATS[] = {
+    [ENEMY_BASIC] = {.health = 150, .speed = 4},
+    [ENEMY_HEALTH] = {.health = 250, .speed = 3},
+    [ENEMY_SPEED] = {.health = 100, .speed = 6}};
+
 void init_wave_btn(WaveBtn *wave_btn)
 {
     wave_btn->tile.x = COLS - 1;
     wave_btn->tile.y = 0;
-    wave_btn->is_wave_active = false;
 }
 
-// definition of waves
-
-void start_wave(int wave_counter, Enemy enemies[MAX_ENEMIES], int *enemy_count)
+void start_wave(WaveState *wave)
 {
-    create_enemy(enemies, enemy_count);
+    wave->active_enemies = 0;
+    wave->group_index = 0;
+    wave->spawned_in_group = 0;
+
+    int wave_count = wave->wave_counter;
+    wave->total_enemies = count_enemies(wave_count);
+    wave->spawn_timer = WAVE_DEF[wave_count].delay;
 }
 
-void create_enemy(Enemy enemies[MAX_ENEMIES], int *enemy_count)
+void update_spawning(WaveState *wave, double delta_time)
 {
+    wave->spawn_timer -= delta_time;
+    int wave_count = wave->wave_counter;
 
-    enemies[*enemy_count].x = path_anchors[0].x;
-    enemies[*enemy_count].y = path_anchors[0].y;
-    enemies[*enemy_count].current_anchor = 1;
-    enemies[*enemy_count].is_active = true;
-
-    enemies[*enemy_count].speed = 3;
-
-    (*enemy_count)++;
+    if (wave->spawn_timer <= 0 && wave->active_enemies < wave->total_enemies)
+    {
+        if (wave->spawned_in_group >= WAVE_DEF[wave_count].count[wave->group_index].amount)
+        {
+            wave->spawned_in_group = 0;
+            wave->group_index++;
+        }
+        create_enemy(wave);
+        wave->spawned_in_group++;
+        wave->active_enemies++;
+        wave->spawn_timer = WAVE_DEF[wave_count].delay;
+    }
 }
 
-void move_enemies(Enemy enemies[MAX_ENEMIES], int *enemy_count, double delta_time, WaveBtn *wave_btn)
+void create_enemy(WaveState *wave)
 {
+    int enemy_count = wave->enemy_group.enemy_count;
+    if (enemy_count >= MAX_ENEMIES)
+    {
+        return;
+    }
+    Enemy *enemy = &wave->enemy_group.enemies[enemy_count];
+
+    enemy->x = path_anchors[0].x;
+    enemy->y = path_anchors[0].y;
+    enemy->current_anchor = 1;
+    enemy->is_active = true;
+
+    int type = WAVE_DEF[wave->wave_counter].count[wave->group_index].type;
+    enemy->health = ENEMY_STATS[type].health;
+    enemy->speed = ENEMY_STATS[type].speed; // 3 tiles/s
+
+    wave->enemy_group.enemy_count++;
+}
+
+void move_enemies(WaveState *wave, double delta_time, WaveBtn *wave_btn, PlayerState *player)
+{
+    EnemyStruct *enemy_group = &wave->enemy_group;
+    int *enemy_count = &enemy_group->enemy_count;
+
     int inactive_enemies = 0;
     for (int i = 0; i < *enemy_count; i++)
     {
-        if (!enemies[i].is_active)
+        Enemy *enemy = &enemy_group->enemies[i];
+
+        if (!enemy->is_active)
         {
             inactive_enemies++;
-            if (inactive_enemies >= *enemy_count && *enemy_count != 0)
+            if (wave->total_enemies > 0 && inactive_enemies >= wave->total_enemies)
             {
-                printf("wave over\n");
-                wave_btn->is_wave_active = false;
-                memset(enemies, 0, *enemy_count * sizeof(enemies[0]));
+                printf("\nwave over\n");
+                printf("health: %d\n", player->player_health);
+                wave->is_wave_active = false;
+                wave->wave_counter++;
+                memset(enemy_group->enemies, 0, sizeof(enemy_group->enemies));
                 *enemy_count = 0;
                 break;
             }
             continue;
         }
 
-        float buffer = 0.02 * enemies[i].speed;
+        float dist_x = path_anchors[enemy->current_anchor].x - enemy->x;
+        float dist_y = path_anchors[enemy->current_anchor].y - enemy->y;
+        float move_dist = enemy->speed * delta_time;
 
-        float anchor_x = (path_anchors[enemies[i].current_anchor].x);
-        float anchor_y = (path_anchors[enemies[i].current_anchor].y);
-
-        if (fabsf(enemies[i].x - anchor_x) < buffer && fabsf(enemies[i].y - anchor_y) < buffer)
+        if (move_dist >= fabsf(dist_x) + fabsf(dist_y))
         {
-            enemies[i].current_anchor++;
-
-            enemies[i].x = anchor_x;
-            enemies[i].y = anchor_y;
-            if (enemies[i].current_anchor < ANCHOR_COUNT)
-            {
-                anchor_x = (path_anchors[enemies[i].current_anchor].x);
-                anchor_y = (path_anchors[enemies[i].current_anchor].y);
-            }
+            enemy->x = path_anchors[enemy->current_anchor].x;
+            enemy->y = path_anchors[enemy->current_anchor].y;
+            enemy->current_anchor++;
+        }
+        else if (dist_x != 0)
+        {
+            enemy->x += dist_x > 0 ? move_dist : -move_dist;
+        }
+        else
+        {
+            enemy->y += dist_y > 0 ? move_dist : -move_dist;
         }
 
-        if (enemies[i].current_anchor >= ANCHOR_COUNT)
+        if (enemy->current_anchor >= ANCHOR_COUNT)
         {
-            enemies[i].is_active = false;
-            continue;
-        }
-
-        if (fabsf(enemies[i].x - anchor_x) < buffer)
-        {
-            if (enemies[i].y < anchor_y)
-            {
-                enemies[i].y += delta_time * enemies[i].speed;
-            }
-            else
-            {
-                enemies[i].y -= delta_time * enemies[i].speed;
-            }
-
-            enemies[i].x = anchor_x;
-        }
-        else if (fabsf(enemies[i].y - anchor_y) < buffer)
-        {
-            if (enemies[i].x < anchor_x)
-            {
-                enemies[i].x += delta_time * enemies[i].speed;
-            }
-            else
-            {
-                enemies[i].x -= delta_time * enemies[i].speed;
-            }
-
-            enemies[i].y = anchor_y;
+            player->player_health -= 1 * enemy->health;
+            enemy->is_active = false;
         }
     }
+}
+
+int count_enemies(int wave_count)
+{
+    int count = 0;
+    int i = 0;
+    for (; i < MAX_GROUPS_PER_WAVE; i++)
+    {
+        if (WAVE_DEF[wave_count].count[i].amount == 0)
+        {
+            if (i == 0)
+            {
+                return 0;
+            }
+            break;
+        }
+        count += WAVE_DEF[wave_count].count[i].amount;
+    }
+    return count;
 }

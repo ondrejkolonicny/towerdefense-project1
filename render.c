@@ -6,7 +6,7 @@
 
 #include "definitions.h"
 
-void draw_map(SDL_Renderer *renderer, Tile map[ROWS][COLS], float tile_size_width, float tile_size_height, int window_width, int window_height)
+void draw_map(Tile map[ROWS][COLS], GameWindow specs)
 {
 
     for (int i = 0; i < ROWS; i++)
@@ -15,30 +15,30 @@ void draw_map(SDL_Renderer *renderer, Tile map[ROWS][COLS], float tile_size_widt
         {
             if (map[i][j].type == TYPE_GRASS)
             {
-                SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
-                fill_tile(renderer, i, j, tile_size_width, tile_size_height, window_width, window_height);
+                SDL_SetRenderDrawColor(specs.renderer, 0, 255, 0, 255);
+                fill_tile(i, j, specs);
             }
             else if (map[i][j].type == TYPE_PATH)
             {
-                SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
-                fill_tile(renderer, i, j, tile_size_width, tile_size_height, window_width, window_height);
+                SDL_SetRenderDrawColor(specs.renderer, 255, 255, 0, 255);
+                fill_tile(i, j, specs);
             }
             else if (map[i][j].type == TYPE_WATER)
             {
-                SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255);
-                fill_tile(renderer, i, j, tile_size_width, tile_size_height, window_width, window_height);
+                SDL_SetRenderDrawColor(specs.renderer, 0, 0, 255, 255);
+                fill_tile(i, j, specs);
             }
         }
     }
 }
 
-void fill_tile(SDL_Renderer *renderer, int row, int col, float tile_size_width, float tile_size_height, int window_width, int window_height)
+void fill_tile(int row, int col, GameWindow specs)
 {
-    int x = col * tile_size_width;
-    int y = row * tile_size_height;
+    int x = col * specs.tile_size_w;
+    int y = row * specs.tile_size_h;
 
-    int next_x = (col == COLS - 1) ? window_width : (int)((col + 1) * tile_size_width);
-    int next_y = (row == ROWS - 1) ? window_height : (int)((row + 1) * tile_size_height);
+    int next_x = (col == COLS - 1) ? specs.window_w : (int)((col + 1) * specs.tile_size_w);
+    int next_y = (row == ROWS - 1) ? specs.window_h : (int)((row + 1) * specs.tile_size_h);
 
     SDL_Rect current_tile = {
         .x = x,
@@ -46,44 +46,43 @@ void fill_tile(SDL_Renderer *renderer, int row, int col, float tile_size_width, 
         .w = next_x - x,
         .h = next_y - y};
 
-    SDL_RenderFillRect(renderer, &current_tile);
+    SDL_RenderFillRect(specs.renderer, &current_tile);
 }
 
-void draw_btn(SDL_Renderer *renderer, SDL_Point btn, float tile_size_w, float tile_size_h)
+void draw_btn(SDL_Point btn, GameWindow specs)
 {
-    SDL_Rect tile =
-        {
-            .x = btn.x * tile_size_w,
-            .y = btn.y * tile_size_h,
-            .w = tile_size_w,
-            .h = tile_size_h};
 
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    SDL_RenderFillRect(renderer, &tile);
+    SDL_Rect tile = {
+        .x = btn.x * specs.tile_size_w,
+        .y = btn.y * specs.tile_size_h,
+        .w = specs.tile_size_w,
+        .h = specs.tile_size_h};
+
+    SDL_SetRenderDrawColor(specs.renderer, 0, 0, 0, 255);
+    SDL_RenderFillRect(specs.renderer, &tile);
 }
 
-void draw_towers(SDL_Renderer *renderer, Tower towers[ROWS * COLS], int tower_count, float tile_size_w, float tile_size_h)
+void draw_towers(Tower towers[ROWS * COLS], int tower_count, GameWindow specs)
 {
     for (int i = 0; i < tower_count; i++)
     {
-        int x = towers[i].x * tile_size_w + tile_size_w / 2;
-        int y = towers[i].y * tile_size_h + tile_size_h / 2;
+        float x = towers[i].x * specs.tile_size_w;
+        float y = towers[i].y * specs.tile_size_h;
         int w = 10;
         int h = 10;
 
-        SDL_Rect current_tower =
-            {
-                .x = x - 0.5 * w,
-                .y = y - 0.5 * h,
-                .w = w,
-                .h = h};
+        SDL_Rect current_tower = {
+            .x = x - 0.5 * w,
+            .y = y - 0.5 * h,
+            .w = w,
+            .h = h};
 
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-        SDL_RenderFillRect(renderer, &current_tower);
+        SDL_SetRenderDrawColor(specs.renderer, 0, 0, 0, 255);
+        SDL_RenderFillRect(specs.renderer, &current_tower);
     }
 }
 
-void draw_enemies(SDL_Renderer *renderer, Enemy enemies[MAX_ENEMIES], int enemy_count, float tile_size_w, float tile_size_h)
+void draw_enemies(Enemy enemies[MAX_ENEMIES], int enemy_count, GameWindow specs)
 {
     for (int i = 0; i < enemy_count; i++)
     {
@@ -92,19 +91,18 @@ void draw_enemies(SDL_Renderer *renderer, Enemy enemies[MAX_ENEMIES], int enemy_
             continue;
         }
 
-        int x = enemies[i].x * tile_size_w;
-        int y = enemies[i].y * tile_size_h;
-        int w = 10;
-        int h = 10;
+        float x = enemies[i].x * specs.tile_size_w;
+        float y = enemies[i].y * specs.tile_size_h;
+        int w = specs.tile_size_w / 4;
+        int h = specs.tile_size_h / 4;
 
-        SDL_Rect current_enemy =
-            {
-                .x = x - 0.5 * w,
-                .y = y - 0.5 * h,
-                .w = w,
-                .h = h};
+        SDL_Rect current_enemy = {
+            .x = x - 0.5 * w,
+            .y = y - 0.5 * h,
+            .w = w,
+            .h = h};
 
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-        SDL_RenderFillRect(renderer, &current_enemy);
+        SDL_SetRenderDrawColor(specs.renderer, 0, 0, 0, 255);
+        SDL_RenderFillRect(specs.renderer, &current_enemy);
     }
 }

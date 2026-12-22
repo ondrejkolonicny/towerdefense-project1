@@ -3,42 +3,77 @@
 
 #include "definitions.h"
 
+#define ENEMY_TYPE_COUNT 3
+#define MAX_GROUPS_PER_WAVE 8
+
+typedef struct
+{
+    float speed;
+    float health;
+} EnemyStats;
+
 typedef struct
 {
     SDL_Point tile;
-    bool is_wave_active;
-
 } WaveBtn;
-
-typedef struct
-{
-
-} Wave;
 
 void init_wave_btn(WaveBtn *wave_btn);
 
 typedef enum
 {
-    TYPE_SPEED,
-    TYPE_HEALTH
+    ENEMY_BASIC,
+    ENEMY_SPEED,
+    ENEMY_HEALTH
 
 } EnemyType;
 
 typedef struct
 {
+    EnemyType type;
+    int amount;
+} NumOfTypes;
+
+typedef struct
+{
+    NumOfTypes count[MAX_GROUPS_PER_WAVE];
+    float delay;
+} WaveDef;
+
+typedef struct
+{
     float x;
     float y;
-    float speed;
     SDL_Point direction_vector;
     int current_anchor;
-    int health;
-    EnemyType enemy;
+    float speed;
+    float health;
+    EnemyType type;
     bool is_active;
 
 } Enemy;
 
-void start_wave(int wave_counter, Enemy enemies[MAX_ENEMIES], int *enemy_count);
-void create_enemy(Enemy enemies[MAX_ENEMIES], int *enemy_count);
-void move_enemies(Enemy enemies[MAX_ENEMIES], int *enemy_count, double delta_time, WaveBtn *wave_btn);
+typedef struct
+{
+    Enemy enemies[MAX_ENEMIES];
+    int enemy_count;
+} EnemyStruct;
+
+typedef struct
+{
+    EnemyStruct enemy_group;
+    int wave_counter;
+    bool is_wave_active;
+    float spawn_timer;
+    int total_enemies;
+    int active_enemies;
+    int group_index;
+    int spawned_in_group;
+} WaveState;
+
+void start_wave(WaveState *wave);
+int count_enemies(int wave_count);
+void create_enemy(WaveState *wave);
+void update_spawning(WaveState *wave, double delta_time);
+void move_enemies(WaveState *wave, double delta_time, WaveBtn *wave_btn, PlayerState *player);
 
 #endif

@@ -3,20 +3,31 @@
 
 #include "definitions.h"
 #include "map.h"
+#include "enemy.h"
+
+#define TOWER_TYPE_COUNT 3
+
+typedef struct
+{
+    int radius;
+    int attack_rate;
+    int cost;
+} TowerStats;
 
 typedef enum
 {
-    TYPE_NORMAL,
-    TYPE_RANGE,
-    TYPE_SLOW
+    TOWER_BASIC,
+    TOWER_RANGE,
+    TOWER_SLOW
 } TowerType;
 
 typedef struct
 {
-    int x;
-    int y;
+    float x;
+    float y;
     int radius;
     int attack_rate;
+    float shoot_timer;
     int cost;
     TowerType type;
 } Tower;
@@ -36,10 +47,10 @@ typedef struct
 } TowerChoice;
 
 void init_tower_btn(TowerBtn *tower_btn);
-void init_tower_choices(TowerChoice choices[AMOUNT_OF_TOWER_TYPES]);
+void init_tower_choices(TowerChoice choices[TOWER_TYPE_COUNT]);
 
 void place_tower(SDL_Point mouse_tile, Tile map[ROWS][COLS], Tower towers[ROWS * COLS], int tower_count);
 void add_tower_to_towers(SDL_Point mouse_tile, Tower towers[ROWS * COLS], int tower_count);
-void add_values_to_tower(Tower towers[ROWS * COLS], TowerChoice choices[AMOUNT_OF_TOWER_TYPES], int tower_count);
+void add_values_to_tower(Tower towers[ROWS * COLS], TowerChoice choices[TOWER_TYPE_COUNT], int tower_count);
 
 #endif
