@@ -5,7 +5,7 @@
 
 
 NAME = pr
-OBJFILES = main.o map.o tower.o enemy.o render.o functions.o
+OBJFILES = main.o map.o tower.o enemy.o render.o functions.o projectile.o
 
 CC = gcc
 CFLAGS = -Wall -std=c99 -I. -I/opt/homebrew/include/SDL2		# kouka na .h soubory

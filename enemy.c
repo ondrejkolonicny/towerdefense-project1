@@ -1,9 +1,6 @@
 #include "enemy.h"
 
-#include "definitions.h"
-#include <math.h>
-
-static const Point path_anchors[] =
+const Point path_anchors[] =
     {
         {0.5, 9.5},   // start
         {4.5, 9.5},   // up
@@ -156,4 +153,34 @@ int count_enemies(int wave_count)
         count += WAVE_DEF[wave_count].count[i].amount;
     }
     return count;
+}
+
+void damage_enemies(TowerState t_struct, EnemyStruct *e_struct, double delta_time)
+{
+    for (int t = 0; t < t_struct.tower_count; t++)
+    {
+
+        if (t_struct.towers[t].enemy_index >= 0)
+        {
+            e_struct->enemies[t_struct.towers[t].enemy_index].health -= delta_time * t_struct.towers[t].attack_damage;
+        }
+    }
+}
+
+void disable_unhealthy(TowerState *t_struct, EnemyStruct *e_struct)
+{
+    for (int e = 0; e < e_struct->enemy_count; e++)
+    {
+        if (e_struct->enemies[e].health < 0)
+        {
+            e_struct->enemies[e].is_active = false;
+            for (int t = 0; t < t_struct->tower_count; t++)
+            {
+                if (t_struct->towers[t].enemy_index == e)
+                {
+                    t_struct->towers[t].enemy_index = -1;
+                }
+            }
+        }
+    }
 }

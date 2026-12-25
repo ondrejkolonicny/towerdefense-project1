@@ -8,6 +8,7 @@
 #include "enemy.h"
 #include "render.h"
 #include "functions.h"
+#include "projectile.h"
 
 int main()
 {
@@ -49,8 +50,7 @@ int main()
     TowerChoice tower_choices[TOWER_TYPE_COUNT] = {0};
     init_tower_choices(tower_choices);
 
-    Tower towers[ROWS * COLS] = {0};
-    int tower_count = 0;
+    TowerState tower_state = {0};
 
     WaveBtn wave_button;
     init_wave_btn(&wave_button);
@@ -101,9 +101,9 @@ int main()
                 {
                     if (map[mouse_tile.y][mouse_tile.x].is_buildable && !map[mouse_tile.y][mouse_tile.x].has_tower)
                     {
-                        place_tower(mouse_tile, map, towers, tower_count);
-                        add_values_to_tower(towers, tower_choices, tower_count);
-                        tower_count++;
+                        place_tower(&tower_state, mouse_tile, map);
+                        add_values_to_tower(&tower_state, tower_choices);
+                        tower_state.tower_count++;
                         tower_button.is_placing_tower = false;
                     }
                 }
@@ -119,8 +119,8 @@ int main()
 
                 printf("\nchoosing towr active? :%d\nplacing twr active: %d\n", tower_button.is_choosing_tower, tower_button.is_placing_tower);
                 printf("wave active? : %d\n", wave.is_wave_active);
-                printf("tower count : %d\n", tower_count);
-                printf("first tower : (%f, %f) type: %d\n", towers[0].x, towers[0].y, towers[0].type);
+                printf("tower count : %d\n", tower_state.tower_count);
+                printf("first tower : (%f, %f) type: %d\n", tower_state.towers[0].x, tower_state.towers[0].y, tower_state.towers[0].type);
                 printf("mouse x: %d y: %d\n", mouse_tile.x, mouse_tile.y);
             }
             else if (event.type == SDL_WINDOWEVENT)
@@ -149,13 +149,22 @@ int main()
         if (wave.enemy_group.enemy_count > 0)
         {
             move_enemies(&wave, delta_time, &wave_button, &player);
+            damage_enemies(tower_state, &wave.enemy_group, delta_time);
+            disable_unhealthy(&tower_state, &wave.enemy_group);
         }
+
+        printf("e_index: %d\n", tower_state.towers[0].enemy_index);
 
         SDL_RenderClear(renderer);
         draw_map(map, window_specs);
-        draw_enemies(wave.enemy_group.enemies, wave.enemy_group.enemy_count, window_specs); // enemy_group
+        draw_enemies(wave.enemy_group, window_specs); // enemy_group
         draw_btn(wave_button.tile, window_specs);
-        draw_towers(towers, tower_count, window_specs);
+        draw_towers(tower_state, window_specs);
+        if (wave.is_wave_active)
+        {
+            assign_enemy(&tower_state, &wave.enemy_group);
+            draw_projectiles(tower_state, wave.enemy_group, window_specs);
+        }
         if (!tower_button.is_choosing_tower)
         {
             draw_btn(tower_button.tile, window_specs);

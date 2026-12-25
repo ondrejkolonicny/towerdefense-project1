@@ -1,14 +1,9 @@
 #include "tower.h"
 
-#include "definitions.h"
-#include "map.h"
-#include "enemy.h"
-#include <stdbool.h>
-
 const TowerStats TOWER_STATS[TOWER_TYPE_COUNT] = {
-    [TOWER_BASIC] = {.cost = 100, .radius = 4, .attack_rate = 4},
-    [TOWER_RANGE] = {.cost = 200, .radius = 7, .attack_rate = 2},
-    [TOWER_SLOW] = {.cost = 250, .radius = 5, .attack_rate = 3}};
+    [TOWER_BASIC] = {.cost = 100, .radius = 4, .attack_damage = 90},
+    [TOWER_RANGE] = {.cost = 200, .radius = 7, .attack_damage = 70},
+    [TOWER_SLOW] = {.cost = 250, .radius = 5, .attack_damage = 60}};
 
 void init_tower_btn(TowerBtn *tower_btn)
 {
@@ -29,29 +24,30 @@ void init_tower_choices(TowerChoice choices[TOWER_TYPE_COUNT])
     }
 }
 
-void place_tower(SDL_Point mouse_tile, Tile map[ROWS][COLS], Tower towers[ROWS * COLS], int tower_count)
+void place_tower(TowerState *t_state, SDL_Point mouse_tile, Tile map[ROWS][COLS])
 {
     map[mouse_tile.y][mouse_tile.x].has_tower = true;
-    add_tower_to_towers(mouse_tile, towers, tower_count);
+    add_tower_to_towers(t_state, mouse_tile);
 }
 
-void add_tower_to_towers(SDL_Point mouse_tile, Tower towers[ROWS * COLS], int tower_count)
+void add_tower_to_towers(TowerState *t_state, SDL_Point mouse_tile)
 {
-    towers[tower_count].x = mouse_tile.x + 0.5;
-    towers[tower_count].y = mouse_tile.y + 0.5;
+    t_state->towers[t_state->tower_count].x = mouse_tile.x + 0.5;
+    t_state->towers[t_state->tower_count].y = mouse_tile.y + 0.5;
+    t_state->towers[t_state->tower_count].enemy_index = -1;
 }
 
-void add_values_to_tower(Tower towers[ROWS * COLS], TowerChoice choices[TOWER_TYPE_COUNT], int tower_count)
+void add_values_to_tower(TowerState *t_state, TowerChoice choices[TOWER_TYPE_COUNT])
 {
     for (int i = 0; i < TOWER_TYPE_COUNT; i++)
     {
         if (choices[i].was_pressed)
         {
             int type = choices[i].type;
-            towers[tower_count].type = type;
-            towers[tower_count].cost = TOWER_STATS[type].cost;
-            towers[tower_count].radius = TOWER_STATS[type].radius;
-            towers[tower_count].attack_rate = TOWER_STATS[type].attack_rate;
+            t_state->towers[t_state->tower_count].type = type;
+            t_state->towers[t_state->tower_count].cost = TOWER_STATS[type].cost;
+            t_state->towers[t_state->tower_count].radius = TOWER_STATS[type].radius;
+            t_state->towers[t_state->tower_count].attack_damage = TOWER_STATS[type].attack_damage;
 
             choices[i].was_pressed = false;
         }
